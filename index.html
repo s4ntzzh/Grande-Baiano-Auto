@@ -569,6 +569,10 @@ function hud(){
     const pontos=rotaOficina(p);mc.beginPath();
     pontos.forEach((v,i)=>{let x=130+(p.x-v.x)*e,y=130+(p.z-v.z)*e,d=Math.hypot(x-130,y-130);if(d>118){x=130+(x-130)*118/d;y=130+(y-130)*118/d}if(i)mc.lineTo(x,y);else mc.moveTo(x,y)});
     mc.strokeStyle='#ff9f43';mc.lineWidth=3;mc.stroke();
+  }else if(!m.fuga){
+    const destino=alvoAtual(),pontos=rotaMissao(p,destino);mc.beginPath();
+    pontos.forEach((v,i)=>{let x=130+(p.x-v.x)*e,y=130+(p.z-v.z)*e,d=Math.hypot(x-130,y-130);if(d>118){x=130+(x-130)*118/d;y=130+(y-130)*118/d}if(i)mc.lineTo(x,y);else mc.moveTo(x,y)});
+    mc.strokeStyle='#ffd23f';mc.lineWidth=2.5;mc.setLineDash([6,5]);mc.stroke();mc.setLineDash([]);
   }
   P(oficina.x,oficina.z,'#55e08a',5);
   for(const c of carros)if(c.tipo=='pol')P(c.g.position.x,c.g.position.z,'#3f8cff',5);
@@ -582,16 +586,28 @@ function rotaOficina(p){
   pontos.push({x:600,z:gz},{x:600,z:120},{x:oficina.x,z:120},{x:oficina.x,z:oficina.z});
   return pontos.filter((v,i)=>!i||v.x!==pontos[i-1].x||v.z!==pontos[i-1].z);
 }
+function rotaMissao(p,destino){
+  const limite=v=>Math.max(0,Math.min(M,v));
+  const ruaX=Math.round(p.x/C)*C,ruaZ=Math.round(p.z/C)*C;
+  const alvoRuaX=Math.round(destino.x/C)*C,alvoRuaZ=Math.round(destino.z/C)*C;
+  const pontos=[{x:p.x,z:p.z},{x:limite(ruaX),z:p.z},{x:limite(ruaX),z:limite(ruaZ)}];
+  pontos.push({x:limite(alvoRuaX),z:limite(ruaZ)},{x:limite(alvoRuaX),z:limite(alvoRuaZ)});
+  pontos.push({x:limite(alvoRuaX),z:destino.z},{x:destino.x,z:destino.z});
+  return pontos.filter((v,i)=>!i||v.x!==pontos[i-1].x||v.z!==pontos[i-1].z);
+}
 let rota3d=null,ultimaRota=0;
 function atualizarRota3d(t){
-  if(!carroEmPane){
+  if(carroEmPane)var pontos=rotaOficina(eu.g.position);
+  else if(!m.fuga)pontos=rotaMissao(eu.g.position,alvoAtual());
+  else pontos=null;
+  if(!pontos){
     if(rota3d){scene.remove(rota3d);rota3d.geometry.dispose();rota3d.material.dispose();rota3d=null}
     return;
   }
   if(rota3d&&t-ultimaRota<500)return;
-  const geometria=new THREE.BufferGeometry().setFromPoints(rotaOficina(eu.g.position).map(v=>new THREE.Vector3(v.x,.38,v.z)));
+  const geometria=new THREE.BufferGeometry().setFromPoints(pontos.map(v=>new THREE.Vector3(v.x,.38,v.z)));
   if(rota3d){rota3d.geometry.dispose();rota3d.geometry=geometria}
-  else{rota3d=new THREE.Line(geometria,new THREE.LineBasicMaterial({color:0xff9f43}));scene.add(rota3d)}
+  else{rota3d=new THREE.Line(geometria,new THREE.LineBasicMaterial({color:carroEmPane?0xff9f43:0xffd23f,dashed:true}));scene.add(rota3d)}
   ultimaRota=t;
 }
 let camOffset=0,arrasto=null,arrastoX=0;
@@ -630,6 +646,10 @@ function desenha(){
     const pontos=rotaOficina(eu.g.position);g.beginPath();
     pontos.forEach((v,i)=>{if(i)g.lineTo(X(v.x),Y(v.z));else g.moveTo(X(v.x),Y(v.z))});
     g.strokeStyle='#ff9f43';g.lineWidth=4;g.stroke();
+  }else if(!m.fuga){
+    const pontos=rotaMissao(eu.g.position,alvoAtual());g.beginPath();
+    pontos.forEach((v,i)=>{if(i)g.lineTo(X(v.x),Y(v.z));else g.moveTo(X(v.x),Y(v.z))});
+    g.strokeStyle='#ffd23f';g.lineWidth=4;g.setLineDash([12,8]);g.stroke();g.setLineDash([]);
   }
   for(const c of carros)if(c.tipo=='pol')P(c.g.position.x,c.g.position.z,'#3f8cff',10);
   const a=alvoAtual();if(!m.fuga)P(a.x,a.z,'#ffd23f',16);P(oficina.x,oficina.z,'#55e08a',12);P(eu.g.position.x,eu.g.position.z,'#ff5d8f',14);
