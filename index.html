@@ -444,6 +444,19 @@ function mover(o,p,d,r){
   if(!solido(p.x,z,r))p.z=z;else bateu=true;
   return bateu;
 }
+function separarVeiculos(a,b,raio){
+  let dx=b.x-a.x,dz=b.z-a.z;
+  let d=Math.hypot(dx,dz);
+  if(d>=raio)return;
+  if(d<.01){dx=1;dz=0;d=1}
+  const nx=dx/d,nz=dz/d,penetracao=(raio-d)/2;
+  if(!solido(a.x-nx*penetracao,a.z-nz*penetracao,1.5)){
+    a.x-=nx*penetracao;a.z-=nz*penetracao;
+  }
+  if(!solido(b.x+nx*penetracao,b.z+nz*penetracao,1.5)){
+    b.x+=nx*penetracao;b.z+=nz*penetracao;
+  }
+}
 function passoNpc(c,dt,v){
   c.h=Math.round(c.h/(Math.PI/2))*(Math.PI/2);
   const p=c.g.position,s=Math.round(Math.sin(c.h)),co=Math.round(Math.cos(c.h));
@@ -487,10 +500,14 @@ function atualizar(dt){
       const lampejo=Math.sin(performance.now()*.025)>0;c.luzes[0].visible=lampejo;c.luzes[1].visible=!lampejo;
       if(!est){scene.remove(c.g);c.tipo='fora';continue}
       if(d<30&&!noEsconderijo)perto=true;
-      if(d<25){if(d>3.5){c.h=Math.atan2(p.x-q.x,p.z-q.z);mover(c,q,(12+est*1.5)*dt,1.4)}}else passoNpc(c,dt,14+est*1.2);
+      if(d<25){if(d>5.2){c.h=Math.atan2(p.x-q.x,p.z-q.z);mover(c,q,(12+est*1.5)*dt,1.4)}}else passoNpc(c,dt,14+est*1.2);
       if(d<4.8&&!noEsconderijo&&tempoDanoPolicia<=0){vida-=eu.carro?(Math.abs(eu.carro.v)>8?1.5:4):7;tempoDanoPolicia=1.2}
     }
     c.g.rotation.y=c.h;
+    if(eu.carro&&c!=eu.carro&&c.tipo!='fora'&&d<4.2){
+      separarVeiculos(eu.carro.g.position,c.g.position,c.tipo=='pol'?4.2:3.8);
+      eu.g.position.copy(eu.carro.g.position);
+    }
     if(eu.carro&&c!=eu.carro&&c.tipo!='fora'&&d<3.6&&Math.abs(eu.carro.v)>4&&eu.carro.batida<=0){
       const impacto=Math.abs(eu.carro.v);
       danificarCarro(eu.carro,impacto);eu.carro.batida=.7;
