@@ -1,5 +1,5 @@
 
-const CACHE = 'gba-v1';
+const CACHE = 'gba-v2';
 const ARQUIVOS = [
   './',
   './index.html',
