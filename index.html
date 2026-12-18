@@ -1,237 +1,55 @@
-<!doctype html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Grande Baiano Auto</title>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#2b1d4f">
-<link rel="apple-touch-icon" href="icon-192.png">
-<meta name="claude:search" content="Grande Baiano Auto é um jogo 3D de mundo aberto em uma cidade litorânea ao pôr do sol. Ande a pé, pegue carros, cumpra missões com história e despiste a polícia. Ação urbana no estilo dos jogos de cidade aberta, com teclado ou toque.">
-<link href="https://fonts.googleapis.com/css2?family=Righteous&family=Barlow+Condensed:wght@500;700&display=swap" rel="stylesheet">
-<style>
-:root{--noite:#2b1d4f;--sol:#ffb347;--rosa:#ff5d8f;--areia:#fff1d6}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--noite);color:var(--areia);font:500 18px 'Barlow Condensed',sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
-canvas{display:block}
-.h{position:fixed;text-shadow:0 2px 4px #000}
-#info{left:12px;top:calc(10px + env(safe-area-inset-top,0px))}
-#din{font:28px Righteous,sans-serif;color:var(--sol)}
-#est{color:var(--rosa);font-size:24px;letter-spacing:3px}
-#hora{color:var(--areia);font-size:19px;letter-spacing:.04em}
-#cond{color:var(--sol)}
-#mapa{position:fixed;right:10px;top:calc(10px + env(safe-area-inset-top,0px));width:130px;height:130px;border:2px solid var(--areia);border-radius:50%}
-#msg{left:12px;right:12px;top:calc(150px + env(safe-area-inset-top,0px));text-align:center;font-size:20px;pointer-events:none}
-#objetivo{position:fixed;left:12px;top:calc(190px + env(safe-area-inset-top,0px));max-width:min(320px,calc(100vw - 24px));padding:8px 12px;border-left:3px solid var(--sol);background:#2b1d4fcc;border-radius:0 10px 10px 0;font-size:17px;line-height:1.15;pointer-events:none}
-#objetivo strong{display:block;color:var(--sol);font-size:19px}
-#objetivo span{color:var(--areia)}
-#pad{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;padding:0 12px}
-#pad>.actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;align-items:flex-end;max-width:58vw}
-#brepair{display:none}
-#bforward,#breverse{display:none}
-#pad>.joystick{position:relative;flex:none;align-self:flex-end;width:112px;height:112px;border:2px solid #fff1d6aa;border-radius:50%;background:#2b1d4f88;touch-action:none;box-sizing:border-box}
-#stick{position:absolute;left:50%;top:50%;width:48px;height:48px;border:2px solid var(--areia);border-radius:50%;background:#ffb347bb;box-shadow:0 2px 8px #0008;transform:translate(-50%,-50%);pointer-events:none}
-button{font:700 20px 'Barlow Condensed',sans-serif;min-width:62px;height:62px;border-radius:14px;border:2px solid var(--areia);background:#2b1d4fbb;color:var(--areia);touch-action:none}
-@media(max-width:390px){#pad{padding:0 8px}#pad>.joystick{width:96px;height:96px}#pad>.actions button{min-width:48px;height:56px;padding:0 4px;font-size:18px}}
-#ini{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px;background:linear-gradient(#2b1d4f,#ff5d8f 70%,#ffb347)}
-#cinemaTitle{position:fixed;inset:0;z-index:85;display:none;flex-direction:column;justify-content:center;align-items:center;gap:8px;color:var(--areia);text-align:center;pointer-events:none;background:linear-gradient(180deg,#100d1c55 0%,transparent 35%,transparent 65%,#100d1c88 100%);opacity:0}
-#cinemaTitle.visivel{display:flex;opacity:1}
-#cinemaTitle .eyebrow{font-size:clamp(14px,3vw,22px);letter-spacing:.42em;color:#ffdca5}
-#cinemaTitle h2{margin:0;font:700 clamp(52px,14vw,112px) 'Barlow Condensed',sans-serif;letter-spacing:.17em;text-shadow:0 4px 18px #090713,0 0 28px #ffb34788;animation:tituloChegada .8s ease-out both}
-@keyframes tituloChegada{from{opacity:0;transform:translateY(16px);letter-spacing:.32em}to{opacity:1;transform:translateY(0);letter-spacing:.17em}}
-#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:100;transition:opacity .08s linear}
-#capturado{display:none;position:fixed;inset:0;z-index:90;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:24px;text-align:center;box-sizing:border-box;color:var(--areia);background:radial-gradient(ellipse at center,#37202de8,#100e17f5);backdrop-filter:grayscale(.85) blur(2px)}
-#capturado.visivel{display:flex;animation:entradaPrisao .55s ease-out both}
-#capturado .chamada{font-size:clamp(14px,3vw,22px);letter-spacing:.35em;color:#d9c8c0}
-#capturado h2{margin:0;color:#ff6b73;font:700 clamp(46px,13vw,96px) 'Barlow Condensed',sans-serif;letter-spacing:.18em;text-shadow:0 0 24px #ff3c4c88}
-#capturado p{margin:0;font-size:22px}
-#capturado button{margin-top:12px;padding:0 24px;background:#a83245}
-@keyframes entradaPrisao{from{opacity:0;transform:scale(1.035)}to{opacity:1;transform:scale(1)}}
-#bmenu{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));min-width:48px;height:48px;font-size:26px}
-#menu{position:fixed;inset:0;z-index:80;display:none;flex-direction:column;align-items:center;gap:14px;overflow:auto;padding:calc(16px + env(safe-area-inset-top,0px)) 0 0;box-sizing:border-box;background:linear-gradient(#2b1d4ff2,#7a3470f2)}
-#menu h2{font:34px Righteous,sans-serif;color:var(--sol);margin:0}
-#menu nav{display:flex;gap:8px}
-#menu button{height:48px;padding:0 13px;border-radius:24px}
-#menu button.sel{background:var(--sol);color:var(--noite)}
-#menu nav{display:flex;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 20px)}
-#menu section{display:none;flex-direction:column;align-items:center;gap:12px;font-size:22px;text-align:center}
-#menu section:not(:first-of-type){width:min(680px,calc(100vw - 24px));max-height:calc(100vh - 180px);overflow:auto;padding:8px 12px 24px;box-sizing:border-box}
-#menu section:first-of-type{position:relative;flex:1;align-self:stretch;min-height:0;border-top:3px solid var(--areia)}
-#grande{position:absolute;opacity:.5;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
-#grande:active{cursor:grabbing}
-#leg{position:absolute;left:0;right:0;bottom:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));background:#2b1d4fcc}
-.menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;text-align:left}
-.menu-card{display:flex;flex-direction:column;gap:8px;min-width:0;padding:12px;border:1px solid #fff1d655;border-radius:16px;background:#1b1733aa;box-sizing:border-box;font-size:18px}
-.menu-card strong{color:var(--sol);font-size:20px}
-.menu-card label{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.menu-card input[type="range"]{width:min(180px,55%);accent-color:var(--sol)}
-.menu-card input[type="checkbox"],.menu-card select{accent-color:var(--sol)}
-.menu-card select{height:38px;border:0;border-radius:10px;padding:0 8px;background:var(--areia);color:var(--noite);font:700 16px 'Barlow Condensed',sans-serif}
-.menu-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%}
-.menu-actions button{height:46px}
-.status-line{display:flex;justify-content:space-between;width:100%;padding:7px 10px;border-bottom:1px solid #fff1d633}
-.setting-head{display:flex;align-items:center;justify-content:space-between;width:100%}
-.setting-value{min-width:52px;color:var(--sol);text-align:right;font-weight:700}
-.toggle-row{min-height:34px}
-.menu-footer{position:sticky;bottom:-24px;width:calc(100% + 24px);margin:8px -12px -24px;padding:10px 12px 18px;background:#1b1733f2;border-top:1px solid #fff1d633;box-sizing:border-box}
-@media(max-width:620px){.menu-grid{grid-template-columns:1fr}.menu-card{padding:10px}#menu h2{font-size:29px}}
-h1{font:clamp(38px,11vw,88px) Righteous,sans-serif;margin:0}
-#ini button{background:var(--noite);padding:0 34px}
-</style>
-</head>
-<body>
-<div id="info" class="h"><div id="din"></div><div id="est"></div><div id="hora"></div><div id="vida"></div><div id="cond"></div></div>
-<canvas id="mapa" width="260" height="260"></canvas>
-<div id="msg" class="h"></div>
-<div id="objetivo" class="h"></div>
-<div id="pad">
-<div id="joystick" class="joystick" aria-label="Analógico: mova para virar, andar ou dirigir"><div id="stick"></div></div>
-<div class="actions"><button data-k="e">Carro</button><button id="bcam" aria-label="Alternar entre primeira e terceira pessoa">1ª pessoa</button><button id="bforward" data-k="w">Avançar</button><button id="breverse" data-k="s">Ré</button><button id="brepair">Consertar</button></div>
-</div>
-<button id="bmenu" aria-label="Abrir menu">☰</button>
-<div id="menu"><h2>Grande Baiano Auto</h2>
-<nav><button data-a="0">Mapa</button><button data-a="1">Progresso</button><button data-a="2">Jogo</button><button data-a="3" class="sel">Configurações</button><button data-a="4">Gráficos</button><button data-a="5">Interface</button><button data-a="6">Controles</button></nav>
-<section><canvas id="grande" width="960" height="600"></canvas><div id="leg">Rosa: você | Amarelo: missão | Azul: polícia | Verde: oficina | Laranja: rota de conserto</div></section>
-<section id="prog"></section>
-<section><div class="menu-grid"><div class="menu-card"><strong>Jogo</strong><div class="status-line"><span>Missões concluídas</span><span id="cfg-missoes">0 de 6</span></div><div class="status-line"><span>Dinheiro</span><span id="cfg-dinheiro">R$ 0</span></div></div><div class="menu-card"><strong>Sessão</strong><div class="menu-actions"><button id="cont">Continuar</button><button id="reini">Reiniciar jogo</button></div></div></div></section>
-<section><div class="menu-grid">
-<div class="menu-card"><strong>Câmera</strong>
-<label class="setting-head"><span>Campo de visão (FOV)</span><span id="valorFov" class="setting-value">65°</span></label><input id="fov" type="range" min="50" max="100" value="65">
-<label class="setting-head"><span>Sensibilidade da direção</span><span id="valorSensDirecao" class="setting-value">100%</span></label><input id="sensibilidadeDirecao" type="range" min="50" max="200" value="100">
-<label class="setting-head"><span>Sensibilidade da câmera</span><span id="valorSensibilidade" class="setting-value">100%</span></label><input id="sensibilidade" type="range" min="50" max="200" value="100">
-<label class="setting-head"><span>Suavização da câmera</span><span id="valorSuavizacao" class="setting-value">70%</span></label><input id="suavizacaoCamera" type="range" min="0" max="100" value="70">
-<label class="setting-head"><span>Zona morta do analógico</span><span id="valorDeadzone" class="setting-value">14%</span></label><input id="deadzone" type="range" min="0" max="35" value="14">
-<label class="toggle-row">Inverter eixo vertical<input id="inverterCamera" type="checkbox"></label>
-<label class="toggle-row">Balanço de câmera na caminhada<input id="cameraBob" type="checkbox" checked></label>
-</div>
-<div class="menu-card"><strong>Direção e movimento</strong>
-<label class="setting-head"><span>Aceleração</span><span id="valorAceleracao" class="setting-value">100%</span></label><input id="aceleracao" type="range" min="60" max="160" value="100">
-<label class="setting-head"><span>Controle de direção</span><span id="valorDirecao" class="setting-value">100%</span></label><input id="controleDirecao" type="range" min="60" max="160" value="100">
-<label class="toggle-row">Assistência de direção<input id="assistenciaDirecao" type="checkbox" checked></label>
-<label class="toggle-row">Marcha automática<input id="marchaAutomatica" type="checkbox" checked></label>
-</div>
-<div class="menu-card"><strong>Som</strong>
-<label class="setting-head"><span>Música</span><span id="valorVolumeMusica" class="setting-value">70%</span></label><input id="volumeMusica" type="range" min="0" max="100" value="70">
-<label class="setting-head"><span>Efeitos</span><span id="valorVolumeEfeitos" class="setting-value">70%</span></label><input id="volumeEfeitos" type="range" min="0" max="100" value="70">
-<label class="setting-head"><span>Ambiente</span><span id="valorVolumeAmbiente" class="setting-value">70%</span></label><input id="volumeAmbiente" type="range" min="0" max="100" value="70">
-<button id="somMenu">Alternar música</button><button id="testarSom">Testar som</button>
-</div>
-<div class="menu-card"><strong>Mundo e atmosfera</strong>
-<label class="toggle-row">Ciclo dia/noite<input id="cicloDiaNoite" type="checkbox" checked></label>
-<label>Hora inicial<select id="horaInicial"><option value="6">Manhã</option><option value="12">Meio-dia</option><option value="18" selected>Pôr do sol</option><option value="22">Noite</option></select></label>
-<label>Duração<select id="tempoDia"><option value="0.5">Devagar</option><option value="1" selected>Normal</option><option value="2">Rápido</option></select></label>
-<label>Clima<select id="clima"><option value="auto">Automático</option><option value="claro">Claro</option><option value="neblina">Neblina</option><option value="crepusculo">Crepúsculo</option></select></label>
-<label>Densidade da cidade<select id="densidadeCidade"><option value="60">Baixa</option><option value="100" selected>Normal</option><option value="140">Alta</option></select></label>
-</div>
-<div class="menu-card"><strong>Experiência</strong>
-<label>Dificuldade<select id="dificuldade"><option value="facil">Fácil</option><option value="normal" selected>Normal</option><option value="dificil">Difícil</option></select></label>
-<label class="toggle-row">Tremor da câmera ao colidir<input id="cameraShake" type="checkbox" checked></label>
-<label class="toggle-row">Legendas e mensagens<input id="legendas" type="checkbox" checked></label>
-<label class="toggle-row">Feedback tátil<input id="feedbackTattil" type="checkbox" checked></label>
-</div>
-</div><div class="menu-footer menu-actions"><button id="restaurarConfig">Restaurar padrões</button><button id="salvarSairConfig">Aplicar e continuar</button></div></section>
-<section><div class="menu-grid"><div class="menu-card"><strong>Qualidade</strong><label>Perfil<select id="qualidade"><option value="low">Baixa</option><option value="medium">Media</option><option value="high">Alta</option></select></label><label>Sombras<input id="sombras" type="checkbox" checked></label><label>Antisserrilhamento<input id="antialias" type="checkbox"></label></div><div class="menu-card"><strong>Renderização</strong><span>As opções de câmera e imersão estão na aba Configurações.</span></div></div></section>
-<section><div class="menu-grid"><div class="menu-card"><strong>HUD</strong><label>Informações<input id="mostrarHud" type="checkbox" checked></label><label>Objetivo<input id="mostrarObjetivo" type="checkbox" checked></label><label>Contador FPS<input id="mostrarFps" type="checkbox" checked></label></div><div class="menu-card"><strong>Mapa e navegação</strong><label>Minimapa<input id="mostrarMapa" type="checkbox" checked></label><label>Rota no mapa<input id="mostrarRota" type="checkbox" checked></label><label>Rota 3D<input id="mostrarRota3d" type="checkbox" checked></label><button id="alternarCameraMenu">Alternar câmera</button></div></div></section>
-<section><div>Escolha o modo de controle</div><div><button data-modo="pc">PC</button> <button data-modo="mobile">Mobile</button></div><div id="ajuda"></div></section></div>
-<div id="ini"><h1>Grande Baiano Auto</h1><p>Você acabou de voltar à cidade, sem um centavo. A Bia tem trabalho para você.<br>Teclado: WASD ou setas para mover, E para entrar e sair do carro.<br>Celular: use o analógico para virar, andar e dirigir; toque em Carro para entrar ou sair.<br>Câmera: segure o botão direito do mouse e arraste para os lados (no celular, arraste o dedo na tela).</p><p><button id="som">Ligar música</button> <button id="configInicio">Configurações</button> <button id="go">Jogar</button></p></div>
-<div id="cinemaTitle" aria-hidden="true"><div class="eyebrow">GRANDE BAIANO AUTO</div><h2 id="cinemaNome">O COMEÇO</h2></div>
-<div id="fade" aria-hidden="true"></div>
-<div id="capturado" aria-hidden="true"><div class="chamada">A PERSEGUIÇÃO TERMINOU</div><h2>CAPTURADO</h2><p>Você foi alcançado pela polícia.</p><p id="multa"></p><button id="voltar">Voltar à calçada</button></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>
-const $=id=>document.getElementById(id),C=60,N=12,M=C*N,R=Math.random;
-const scene=new THREE.Scene();function tela(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));return new THREE.CanvasTexture(c)}
-const ceu=tela(2,256,()=>{});scene.background=ceu;
-const paletaCeu=[
-  {t:0,top:0x071226,meio:0x142649,horizonte:0x46344f},
-  {t:.18,top:0x29274c,meio:0x775477,horizonte:0xee997d},
-  {t:.26,top:0x536d9c,meio:0xd57d83,horizonte:0xffca8b},
-  {t:.4,top:0x4b86c2,meio:0x91c4df,horizonte:0xffe7bb},
-  {t:.6,top:0x4b86c2,meio:0x91c4df,horizonte:0xffe7bb},
-  {t:.72,top:0x332653,meio:0x93457f,horizonte:0xffa45f},
-  {t:.84,top:0x171b3c,meio:0x4d416c,horizonte:0xc87970},
-  {t:1,top:0x071226,meio:0x142649,horizonte:0x46344f}
+
+const CACHE = 'gba-v9';
+const ARQUIVOS = [
+  './',
+  './index.html',
+  './manifest.json'
 ];
-function pintarCeu(fase){
-  let i=0;while(i<paletaCeu.length-2&&fase>paletaCeu[i+1].t)i++;
-  const a=paletaCeu[i],b=paletaCeu[i+1],u=(fase-a.t)/(b.t-a.t);
-  const cor=k=>new THREE.Color(a[k]).lerp(new THREE.Color(b[k]),u);
-  const topo=cor('top'),meio=cor('meio'),horizonte=cor('horizonte'),ctx=ceu.image.getContext('2d');
-  const grad=ctx.createLinearGradient(0,0,0,256);
-  grad.addColorStop(0,topo.getStyle());grad.addColorStop(.52,meio.getStyle());grad.addColorStop(1,horizonte.getStyle());
-  ctx.fillStyle=grad;ctx.fillRect(0,0,2,256);ceu.needsUpdate=true;
-  return horizonte;
-}
-let faseDia=.68,tempoCeu=0;
-const corNevoa=pintarCeu(faseDia),nevoa=new THREE.Fog(corNevoa,90,300);scene.fog=nevoa;
-const cam=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.5,420);
-const ren=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});ren.setPixelRatio(Math.min(devicePixelRatio,1.25));ren.setSize(innerWidth,innerHeight);document.body.prepend(ren.domElement);
 
-addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
-const hemis=new THREE.HemisphereLight(0xffe0c0,0x403060,.9);scene.add(hemis);
-const sun=new THREE.DirectionalLight(0xffb070,.7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.001;Object.assign(sun.shadow.camera,{left:-80,right:80,top:80,bottom:-80,far:260});scene.add(sun,sun.target);
-const corSolDia=new THREE.Color(0xffe5cb),corSolQuente=new THREE.Color(0xffa05d),corHemiNoite=new THREE.Color(0x9db7ed),corHemiDia=new THREE.Color(0xffe0c0),corChaoNoite=new THREE.Color(0x101832),corChaoDia=new THREE.Color(0x403060);
-const lua=new THREE.Mesh(new THREE.SphereGeometry(13,20,14),new THREE.MeshBasicMaterial({color:0xdde8ff,fog:false}));lua.visible=false;scene.add(lua);
-const luzLua=new THREE.DirectionalLight(0x9cbaff,0);scene.add(luzLua,luzLua.target);
-const astro=new THREE.Mesh(new THREE.SphereGeometry(22,24,16),new THREE.MeshBasicMaterial({color:0xffe2a0,fog:false}));scene.add(astro);
-const cubo=new THREE.BoxGeometry(1,1,1),mats={};
-const mat=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));
-function box(w,h,d,c,x,y,z,p=scene){const m=new THREE.Mesh(cubo,mat(c));m.scale.set(w,h,d);m.position.set(x,y,z);m.castShadow=h>.5;m.receiveShadow=true;p.add(m);return m}
-const janelas=acesas=>tela(64,128,g=>{g.fillStyle=acesas?'#000':'#fff';g.fillRect(0,0,64,128);for(let x=6;x<60;x+=15)for(let y=6;y<120;y+=14){g.fillStyle=acesas?((x*7+y*3)%5<2?'#c9964a':'#000'):'#3d4a70';g.fillRect(x,y,9,9)}});
-const jan=janelas(false),luz=janelas(true),lotes={};
-function fixo(w,h,d,c,x,y,z,predio){const k=c+(predio?'p':'');(lotes[k]||(lotes[k]={c,predio,l:[]})).l.push([w,h,d,x,y,z])}
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
+});
 
-// cidade
-box(2400,1,2400,0x2f7f9e,M/2,-2,M/2);
-box(M+50,1,M+50,0xe8c98a,M/2,-1,M/2);
-box(M+16,1,M+16,0x45404f,M/2,-.5,M/2);
-const oficina={x:630,z:150},banco={x:360,z:360},esconderijo={x:180,z:120},deposito={x:480,z:300},entrega={x:60,z:600},oficinaQuadra=(i,j)=>i==10&&j==2;
-const parque=(i,j)=>(i==5&&j==1)||(i==2&&j==4)||(i==9&&j==8)||(i==7&&j==5)||oficinaQuadra(i,j);
-function palmeira(x,z){fixo(.5,6,.5,0x8a5a3b,x,3,z);fixo(4.4,.25,1,0x2f8d55,x,6.1,z);fixo(1,.3,4.4,0x3aa060,x,6.2,z)}
-const cores=[0xf2a07b,0x8fc1b5,0xf6d186,0xc98bb9,0x7d8cc4,0xeee3cb];
-for(let i=0;i<N;i++)for(let j=0;j<N;j++){
-  const x=i*C,z=j*C;
-  fixo(44,.3,44,oficinaQuadra(i,j)?0x55515b:parque(i,j)?0x5c9c5a:0xb9ada6,x+30,.1,z+30);
-  if(!oficinaQuadra(i,j))for(const a of[9,51]){palmeira(x+a,z+20+(a>30?20:0));fixo(.25,5,.25,0x333044,x+a,2.5,z+(a>30?14:46));fixo(.9,.5,.9,0xfff3b0,x+a,5.2,z+(a>30?14:46))}
-  if(parque(i,j)){if(!oficinaQuadra(i,j))for(let k=0;k<14;k++){const a=x+12+R()*36,b=z+12+R()*36;palmeira(a,b)}}
-  else for(const a of[20,40])for(const b of[20,40]){
-    if(i==6&&j==6&&a==20&&b==20)continue;
-    const h=8+R()*(i>3&&i<8&&j>3&&j<8?45:14);
-    fixo(18,h,18,cores[R()*6|0],x+a,h/2,z+b,true);fixo(18.6,.8,18.6,0x4b3b66,x+a,h+.2,z+b);fixo(18.8,.5,18.8,0xeee3cb,x+a,4,z+b);fixo(6,2,6,0x6d6480,x+a,h+1.4,z+b);
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(key => key.startsWith('gba-') && key !== CACHE).map(key => caches.delete(key))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  const pagina = e.request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
+  if (pagina) {
+    e.respondWith(
+      fetch(new Request(e.request, {cache: 'no-cache'})).then(res => {
+        if (!res.ok || url.origin !== self.location.origin) return res;
+        return caches.open(CACHE).then(c => c.put(e.request, res.clone()))
+          .then(() => res)
+          .catch(erro => {console.error('Falha ao atualizar cache da página:',erro);return res});
+      }).catch(erro => {
+        console.warn('Sem conexão; usando a página em cache:',erro);
+        return caches.open(CACHE).then(c => c.match(e.request).then(res => {
+          if (res) return res;
+          if (url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')) return c.match('./index.html');
+          return Response.error();
+        }));
+      })
+    );
+    return;
   }
-}
-for(let i=0;i<=N;i++)for(let k=4;k<M;k+=9){if(k%C>10&&k%C<50){fixo(.4,.05,4,0xffe08a,i*C,.03,k);fixo(4,.05,.4,0xffe08a,k,.03,i*C)}}
-const molde=new THREE.Object3D();
-const materiaisPredios=[];
-for(const {c,predio,l} of Object.values(lotes)){
-  const material=predio?new THREE.MeshLambertMaterial({color:c,map:jan,emissive:0xffffff,emissiveMap:luz,emissiveIntensity:.3}):mat(c);
-  if(predio)materiaisPredios.push(material);
-  const im=new THREE.InstancedMesh(cubo,material,l.length);
-  l.forEach(([w,h,d,x,y,z],n)=>{molde.scale.set(w,h,d);molde.position.set(x,y,z);molde.updateMatrix();im.setMatrixAt(n,molde.matrix)});
-  im.frustumCulled=false;im.castShadow=c!=0x45404f&&l[0][1]>.5;im.receiveShadow=true;scene.add(im);
-}
-function construirBanco(){
-  box(20,.35,20,0x353544,380,.16,380);
-  box(18,13,18,0x625e70,380,6.85,380);
-  box(19,.8,19,0xcac0b7,380,13.7,380);
-  box(2.6,5,.12,0x1b2938,380,3.2,370.88);
-  for(const x of[374.5,385.5])box(3.2,5,.12,0x315064,x,7,370.88);
-  for(const x of[372.5,387.5])box(.7,9,.8,0xe5d6bd,x,4.8,370.2);
-  box(12,.6,1.3,0xddd0bd,380,.48,368.8);
-  box(9,.3,1.3,0xc3b5a2,380,.24,367.7);
-  const placa=tela(256,64,g=>{g.fillStyle='#24253a';g.fillRect(0,0,256,64);g.fillStyle='#f6d186';g.font='bold 42px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('BANCO',128,34)});
-  const letreiro=new THREE.Mesh(new THREE.PlaneGeometry(10,2.5),new THREE.MeshBasicMaterial({map:placa}));
-  letreiro.position.set(380,11.1,370.8);letreiro.rotation.y=Math.PI;scene.add(letreiro);
-}
-construirBanco();
-box(6,.03,36,0xc5bdb1,70,.255,90);
-function construirOficina(){
-  box(14,.05,12,0x5d5962,630,.28,126);
-  box(28,.06,30,0x34313b,630,.23,150);
-  box(2,8.5,34,0xd3a66b,615,4.65,150);
-  box(2,8.5,34,0xd3a66b,645,4.65,150);
-  box(32,8.5,2,0xd3a66b,630,4.65,165);
-  box(9,8.5,2,0xd3a66b,618.5,4.65,133);
-  box(9,8.5,2,0xd3a66b,641.5,4.65,133);
-  box(14,1.2,2,0xd3a66b,630,8.3,133);
-  box(34,1,38,0x443b50,630,9.2,150);
-  box
+  e.respondWith(
+    caches.open(CACHE).then(c => c.match(e.request).then(res => {
+      if (res) return res;
+      return fetch(e.request).then(resposta => {
+        if (resposta.ok || resposta.type === 'opaque') {
+          return c.put(e.request, resposta.clone()).then(() => resposta)
+            .catch(erro => {console.error('Falha ao armazenar recurso em cache:',erro);return resposta});
+        }
+        return resposta;
+      });
+    }))
+  );
+});
