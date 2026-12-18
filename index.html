@@ -48,7 +48,7 @@ button{font:700 20px 'Barlow Condensed',sans-serif;min-width:62px;height:62px;bo
 #capturado button{margin-top:12px;padding:0 24px;background:#a83245}
 @keyframes entradaPrisao{from{opacity:0;transform:scale(1.035)}to{opacity:1;transform:scale(1)}}
 #bmenu{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));min-width:48px;height:48px;font-size:26px}
-#menu{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;gap:14px;overflow:auto;padding:calc(16px + env(safe-area-inset-top,0px)) 0 0;box-sizing:border-box;background:linear-gradient(#2b1d4ff2,#7a3470f2)}
+#menu{position:fixed;inset:0;z-index:80;display:none;flex-direction:column;align-items:center;gap:14px;overflow:auto;padding:calc(16px + env(safe-area-inset-top,0px)) 0 0;box-sizing:border-box;background:linear-gradient(#2b1d4ff2,#7a3470f2)}
 #menu h2{font:34px Righteous,sans-serif;color:var(--sol);margin:0}
 #menu nav{display:flex;gap:8px}
 #menu button{height:48px;padding:0 13px;border-radius:24px}
@@ -133,7 +133,7 @@ h1{font:clamp(38px,11vw,88px) Righteous,sans-serif;margin:0}
 <section><div class="menu-grid"><div class="menu-card"><strong>Qualidade</strong><label>Perfil<select id="qualidade"><option value="low">Baixa</option><option value="medium">Media</option><option value="high">Alta</option></select></label><label>Sombras<input id="sombras" type="checkbox" checked></label><label>Antisserrilhamento<input id="antialias" type="checkbox"></label></div><div class="menu-card"><strong>Renderização</strong><span>As opções de câmera e imersão estão na aba Configurações.</span></div></div></section>
 <section><div class="menu-grid"><div class="menu-card"><strong>HUD</strong><label>Informações<input id="mostrarHud" type="checkbox" checked></label><label>Objetivo<input id="mostrarObjetivo" type="checkbox" checked></label><label>Contador FPS<input id="mostrarFps" type="checkbox" checked></label></div><div class="menu-card"><strong>Mapa e navegação</strong><label>Minimapa<input id="mostrarMapa" type="checkbox" checked></label><label>Rota no mapa<input id="mostrarRota" type="checkbox" checked></label><label>Rota 3D<input id="mostrarRota3d" type="checkbox" checked></label><button id="alternarCameraMenu">Alternar câmera</button></div></div></section>
 <section><div>Escolha o modo de controle</div><div><button data-modo="pc">PC</button> <button data-modo="mobile">Mobile</button></div><div id="ajuda"></div></section></div>
-<div id="ini"><h1>Grande Baiano Auto</h1><p>Você acabou de voltar à cidade, sem um centavo. A Bia tem trabalho para você.<br>Teclado: WASD ou setas para mover, E para entrar e sair do carro.<br>Celular: use o analógico para virar, andar e dirigir; toque em Carro para entrar ou sair.<br>Câmera: segure o botão direito do mouse e arraste para os lados (no celular, arraste o dedo na tela).</p><p><button id="som">Ligar música</button> <button id="go">Jogar</button></p></div>
+<div id="ini"><h1>Grande Baiano Auto</h1><p>Você acabou de voltar à cidade, sem um centavo. A Bia tem trabalho para você.<br>Teclado: WASD ou setas para mover, E para entrar e sair do carro.<br>Celular: use o analógico para virar, andar e dirigir; toque em Carro para entrar ou sair.<br>Câmera: segure o botão direito do mouse e arraste para os lados (no celular, arraste o dedo na tela).</p><p><button id="som">Ligar música</button> <button id="configInicio">Configurações</button> <button id="go">Jogar</button></p></div>
 <div id="cinemaTitle" aria-hidden="true"><div class="eyebrow">GRANDE BAIANO AUTO</div><h2 id="cinemaNome">O COMEÇO</h2></div>
 <div id="fade" aria-hidden="true"></div>
 <div id="capturado" aria-hidden="true"><div class="chamada">A PERSEGUIÇÃO TERMINOU</div><h2>CAPTURADO</h2><p>Você foi alcançado pela polícia.</p><p id="multa"></p><button id="voltar">Voltar à calçada</button></div>
@@ -747,6 +747,7 @@ function menu(v){if(v&&(servico||detido))return;pausa=v;$('menu').style.display=
   $('prog').innerHTML='<div><strong>Missão atual</strong></div><div>'+m.nome+' — '+m.q+'</div><div>'+m.t+'</div><hr style="width:min(300px,80%);border-color:#fff1d655"><div>Dinheiro: R$ '+din+'</div><div>Missões cumpridas: '+Math.min(passo,missoes.length)+' de '+missoes.length+'</div><div>Vida: '+Math.ceil(vida)+'</div><div>Procurado: '+est+' de 5</div><div>'+m.objetivo+'</div>';
 }
 $('bmenu').onclick=e=>{e.currentTarget.blur();menu(true)};$('cont').onclick=()=>menu(false);$('reini').onclick=()=>location.reload();
+$('configInicio').onclick=()=>menu(true);
  $('bcam').onclick=e=>{e.currentTarget.blur();if(!servico)alternarCamera()};
  $('brepair').onclick=e=>{e.currentTarget.blur();repararCarro()};
  $('voltar').onclick=e=>{e.currentTarget.blur();voltarDaPrisao()};
@@ -904,7 +905,7 @@ $('go').onclick=()=>{
 if('serviceWorker' in navigator){
   let recarregando=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(recarregando)return;recarregando=true;location.reload()});
-  navigator.serviceWorker.register('./sw.js').then(reg=>reg.update()).catch(erro=>console.error('Falha ao atualizar o jogo:',erro));
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(erro=>console.error('Falha ao atualizar o jogo:',erro));
 }
 </script>
 </body>
