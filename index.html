@@ -35,7 +35,6 @@ button{font:700 20px 'Barlow Condensed',sans-serif;min-width:62px;height:62px;bo
 #ini{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px;background:linear-gradient(#2b1d4f,#ff5d8f 70%,#ffb347)}
 #cinemaTitle{position:fixed;inset:0;z-index:85;display:none;flex-direction:column;justify-content:center;align-items:center;gap:8px;color:var(--areia);text-align:center;pointer-events:none;background:linear-gradient(180deg,#100d1c55 0%,transparent 35%,transparent 65%,#100d1c88 100%);opacity:0}
 #cinemaTitle.visivel{display:flex;opacity:1}
-#cinemaTitle.saindo{opacity:0;transition:opacity 1.1s ease}
 #cinemaTitle .eyebrow{font-size:clamp(14px,3vw,22px);letter-spacing:.42em;color:#ffdca5}
 #cinemaTitle h2{margin:0;font:700 clamp(52px,14vw,112px) 'Barlow Condensed',sans-serif;letter-spacing:.17em;text-shadow:0 4px 18px #090713,0 0 28px #ffb34788;animation:tituloChegada .8s ease-out both}
 @keyframes tituloChegada{from{opacity:0;transform:translateY(16px);letter-spacing:.32em}to{opacity:1;transform:translateY(0);letter-spacing:.17em}}
@@ -246,7 +245,6 @@ construirOficina();
 box(7,30,7,0xfff1d6,M+18,15,M+18);box(7.4,5,7.4,0xff5d8f,M+18,18,M+18);box(9,4,9,0xffd23f,M+18,32,M+18);
 
 const anguloPonte=-Math.atan2(6,230),centroPonteX=-115;
-function alturaPonte(x){return 2.75+Math.sin(anguloPonte)*(x-centroPonteX)+.25}
 function construirPonte(){
   const ponte=new THREE.Group();ponte.position.set(centroPonteX,2.75,60);ponte.rotation.z=anguloPonte;scene.add(ponte);
   box(230,.5,26,0x343542,0,0,0,ponte);
@@ -375,7 +373,7 @@ const spawn={x:69.8,z:90,h:-Math.PI/2};
 const eu={g:boneco(0xff5d8f),h:spawn.h,carro:null};eu.g.position.set(spawn.x,0,spawn.z);eu.g.rotation.y=spawn.h;
 let din=0,vida=100,est=0,calma=0,passo=0,tempo=0,aviso='',avisoT=0,on=false;
 let malote=false;
-let carroEmPane=null,servico=null,detido=false,chegada=null;
+let carroEmPane=null,servico=null,detido=false;
 const missoes=[
  {nome:'Fuga pela Ponte',q:'Bia',t:'As viaturas te reconheceram na ponte. Fuja até o esconderijo e despiste a polícia.',objetivo:'Chegue ao esconderijo e deixe o nível de procurado em zero.',x:esconderijo.x,z:esconderijo.z,carro:1,iniciaAlerta:2,limpaAlerta:1,s:120,p:250},
  {nome:'Carro em Forma',q:'Bia',t:'Passe na oficina, deixe o carro pronto e encontre a Bia no esconderijo.',objetivo:'Revise o carro na oficina e volte ao esconderijo.',etapas:[{x:oficina.x,z:oficina.z,carro:1,estadoMin:100,aviso:'Carro revisado. Agora volte ao esconderijo.'},{x:esconderijo.x,z:esconderijo.z,carro:1}],s:100,p:250},
@@ -826,8 +824,8 @@ document.querySelectorAll('[data-modo]').forEach(b=>b.onclick=()=>modo(b.dataset
 let salvo;try{salvo=localStorage.getItem('gba-modo')}catch(e){}
 modo(salvo||(matchMedia('(pointer:coarse)').matches?'mobile':'pc'));
 function finalizarChegada(){
-  chegada=null;carroChegada.g.visible=true;
-  $('cinemaTitle').classList.remove('visivel','saindo');$('cinemaTitle').setAttribute('aria-hidden','true');
+  carroChegada.g.visible=true;
+  $('cinemaTitle').classList.remove('visivel');$('cinemaTitle').setAttribute('aria-hidden','true');
   for(const k in tecla)tecla[k]=false;analogo.vira=analogo.ac=0;
   ponteBloqueada=true;
   carroChegada.g.position.set(0,0,60);carroChegada.h=Math.PI/2;carroChegada.g.rotation.y=carroChegada.h;carroChegada.v=0;carroChegada.tipo='meu';
@@ -836,27 +834,12 @@ function finalizarChegada(){
   diz('Viaturas na cola! Fuja até o esconderijo e despiste a polícia.');
   $('fade').style.opacity='1';setTimeout(()=>$('fade').style.opacity='0',180);
 }
-function atualizarChegada(dt){
-  chegada.t+=dt;
-  if(chegada.t>=2.8&&!chegada.tituloSaindo){
-    chegada.tituloSaindo=true;$('cinemaTitle').classList.add('saindo');
-  }
-  if(chegada.t>=4&&chegada.tituloSaindo){$('cinemaTitle').classList.remove('visivel','saindo');$('cinemaTitle').setAttribute('aria-hidden','true')}
-  if(chegada.t>=9){finalizarChegada();return}
-  const progresso=Math.min(1,chegada.t/9),suave=progresso*progresso*(3-2*progresso);
-  const x=-210+210*suave,y=alturaPonte(x);
-  carroChegada.g.position.set(x,y,60);carroChegada.h=Math.PI/2;carroChegada.g.rotation.y=carroChegada.h;
-  cam.position.set(x-14,y+6.5,68.5);cam.lookAt(x+24,y+1.6,60);
-}
 let antes=0,res=Math.min(devicePixelRatio,1.25),quadros=0,marca=0,fps=60,hudT=0;
 function loop(t){
   const dt=Math.min(.05,(t-antes)/1000);antes=t;
-  if(chegada)atualizarChegada(dt);
-  else if(on&&!pausa&&!detido){atualizarCicloDia(dt*config.tempoDia,eu.g.position);if(servico)atualizarServico(dt);else atualizar(dt);avisoT-=dt}
+  if(on&&!pausa&&!detido){atualizarCicloDia(dt*config.tempoDia,eu.g.position);if(servico)atualizarServico(dt);else atualizar(dt);avisoT-=dt}
   const p=eu.g.position,camA=eu.h+camOffset;
-  if(chegada){
-    cam.updateMatrixWorld();
-  }else if(primeiraPessoa){
+  if(primeiraPessoa){
     const frente=Math.sin(camA),profundidade=Math.cos(camA),avanco=eu.carro?0:.65,altura=eu.carro?1.95:2.55;
     const bob=config.cameraBob?Math.sin(performance.now()*(.006+(eu.carro?Math.abs(eu.carro.v)*.0002:0)))*.025:0;
     const direitaX=Math.cos(eu.h),direitaZ=-Math.sin(eu.h),assento=eu.carro?-.45:0;
@@ -896,11 +879,13 @@ function musica(){
 }
 $('ini').addEventListener('pointerdown',musica);$('som').onclick=musica;addEventListener('keydown',musica);
 $('go').onclick=()=>{
-  if(on||chegada)return;
-  clearInterval(relogio);if(som)som.close();
-  $('ini').style.display='none';$('cinemaTitle').classList.add('visivel');$('cinemaTitle').setAttribute('aria-hidden','false');
-  $('cinemaNome').textContent=missoes[passo].nome;
-  carroChegada.g.visible=true;chegada={t:0,tituloSaindo:false};
+  if(on)return;
+  clearInterval(relogio);if(som){som.close();som=null}
+  $('ini').style.display='none';
+  $('cinemaNome').textContent=missoes[passo]?.nome||'CORRIDA LIVRE';
+  finalizarChegada();
+  $('cinemaTitle').classList.add('visivel');$('cinemaTitle').setAttribute('aria-hidden','false');
+  setTimeout(()=>{$('cinemaTitle').classList.remove('visivel');$('cinemaTitle').setAttribute('aria-hidden','true')},1400);
 };
 if('serviceWorker' in navigator){
   let recarregando=false;
